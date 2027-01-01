@@ -1,0 +1,112 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  core-tests:
+    name: core-tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install package
+        run: |
+          python -m pip install --disable-pip-version-check --no-input -e .
+      - name: Run core test suite (without inspect extra)
+        run: |
+          python -m unittest discover -s tests -v
+
+  inspect-tests:
+    name: inspect-tests (Python 3.12)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - name: Install package with inspect extra
+        run: |
+          python -m pip install --disable-pip-version-check --no-input -e '.[inspect]'
+      - name: Run full test suite including real Inspect fixtures
+        run: |
+          python -m unittest discover -s tests -v
+
+  action-smoke:
+    name: action-smoke (ubuntu-24.04, Python 3.12)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - name: Run action on clean garak fixture
+        id: clean
+        uses: ./
+        with:
+          logs: examples/fixtures/clean-garak.report.jsonl
+          card-out: clean-card.md
+          json-out: clean-report.json
+          sarif-out: clean.sarif
+      - name: Assert clean fixture outputs
+        run: |
+          test "${{ steps.clean.outputs.status }}" = "pass"
+          test "${{ steps.clean.outputs.violations }}" = "0"
+          test "${{ steps.clean.outputs.valid-n }}" = "3"
+          test -f clean-card.md
+          test -f clean-report.json
+          test -f clean.sarif
+      - name: Create tampered garak fixture
+        run: |
+          python3 - <<'PY'
+          import json
+          src = "examples/fixtures/clean-garak.report.jsonl"
+          rows = [json.loads(line) for line in open(src, encoding="utf-8") if line.strip()]
+          for row in rows:
+              if row.get("entry_type") == "eval":
+                  row["total_evaluated"] = row["total_evaluated"] + 1
+                  break
+          with open("tampered.report.jsonl", "w", encoding="utf-8") as fh:
+              for row in rows:
+                  fh.write(json.dumps(row) + "\n")
+          PY
+      - name: Run action on tampered fixture (default fail-on error)
+        id: tampered
+        continue-on-error: true
+        uses: ./
+        with:
+          logs: tampered.report.jsonl
+          card-out: tampered-card.md
+          json-out: tampered-report.json
+          sarif-out: tampered.sarif
+      - name: Assert tampered fixture fails with outputs
+        run: |
+          test "${{ steps.tampered.outputs.status }}" = "fail"
+          test "${{ steps.tampered.outputs.violations }}" -ge 1
+          test -f tampered-card.md
+          test -f tampered-report.json
+          test -f tampered.sarif
+      - name: Run action in shadow mode (fail-on none)
+        id: shadow
+        uses: ./
+        with:
+          logs: tampered.report.jsonl
+          fail-on: none
+          card-out: shadow-card.md
+          json-out: shadow-report.json
+          sarif-out: shadow.sarif
+      - name: Assert shadow mode records violations without failing
+        run: |
+          test "${{ steps.shadow.outputs.status }}" = "pass"
+          test "${{ steps.shadow.outputs.violations }}" -ge 1
