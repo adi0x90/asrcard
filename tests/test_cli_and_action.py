@@ -349,8 +349,10 @@ class PackagingAndWorkflowTests(unittest.TestCase):
             "summary",
             "upload-sarif",
             "version",
+            "install-inspect",
         }
         self.assertEqual(set(action["inputs"]), expected_inputs)
+        self.assertEqual(action["inputs"]["install-inspect"]["default"], "false")
         expected_outputs = {
             "status",
             "violations",
@@ -374,6 +376,9 @@ class PackagingAndWorkflowTests(unittest.TestCase):
         install = [s for s in steps if "Install" in s.get("name", "")][0]
         self.assertIn("$GITHUB_ACTION_PATH", install["run"])
         self.assertIn("--disable-pip-version-check", install["run"])
+        self.assertIn("ASRCARD_INSTALL_INSPECT", install["env"])
+        self.assertIn("$GITHUB_ACTION_PATH$extra", install["run"])
+        self.assertEqual(subprocess.run(["bash", "-n"], input=install["run"], capture_output=True, text=True).returncode, 0)
 
     def test_workflow_jobs_and_pinned_actions(self):
         path = os.path.join(REPO_ROOT, ".github", "workflows", "test.yml")

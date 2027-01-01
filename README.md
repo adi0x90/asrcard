@@ -104,6 +104,8 @@ jobs:
 
 Omit `security-events: write` and `upload-sarif: "true"` if you do not want SARIF uploaded; the SARIF step runs with `always()` so results still upload when the gate fails. No `pull-requests: write` or token is needed by `asrcard`. With `logs` empty, the Action auto-discovers `results/**/*.report.jsonl`, `results/**/*.eval`, `results/**/*.json`, and root `*.report.jsonl` (max 200 files, sorted).
 
+To audit Inspect `.eval` or Inspect JSON logs in the Action, set `install-inspect: "true"` (installs `inspect_ai` via the `inspect` extra; requires Python >= 3.11 on the runner — `ubuntu-24.04` default `python3` is 3.12) and point `logs` at your Inspect files, e.g. `logs: "results/**/*.eval"` with `format: "inspect"`.
+
 **Local CLI**
 
 ```bash
