@@ -181,6 +181,7 @@ Optional `--outcomes-file` (CLI): JSONL mapping `obs_id` -> `{"outcome": "refuse
 - Audit writes nothing to disk unless asked; pass `--card-out asr-reporting-card.md --json-out asrcard-report.json --sarif-out asrcard.sarif`, or `--json` to print the machine-readable report.
 - The report JSON is deterministic (no wall-clock timestamps): two runs on the same inputs produce byte-identical JSON and SARIF.
 - JSONL findings carry real line numbers. Inspect sample-level findings use `logicalLocations` (`<sample_id>:epoch<N>`) and never fake line 1. Artifact URIs are workspace-relative when inside the workspace, absolute without `file://` otherwise.
+- Every SARIF result includes a `physicalLocation` because GitHub Code Scanning rejects results without one: findings without their own file path anchor to the audited log file as a whole-file location (no synthetic line number). `logicalLocations` are nested alongside `physicalLocation` in the same location entry.
 
 ## Other CLI subcommands
 

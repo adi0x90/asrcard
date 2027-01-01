@@ -37,8 +37,14 @@ def build_sarif(
     *,
     tool_version: str,
     workspace: str | None = None,
+    anchor_path: str | None = None,
 ) -> dict[str, Any]:
-    """Build a deterministic SARIF 2.1.0 log document."""
+    """Build a deterministic SARIF 2.1.0 log document.
+
+    GitHub Code Scanning rejects any result that lacks a physical location.
+    Findings without their own file path anchor to ``anchor_path`` (the audited
+    log file passed by the CLI) as a whole-file location, never a fake line 1.
+    """
 
     rules: list[dict[str, Any]] = []
     for code in sorted(CATALOG):
@@ -61,18 +67,16 @@ def build_sarif(
             "level": finding.severity,
             "message": {"text": finding.message},
         }
-        locations: list[dict[str, Any]] = []
-        physical: dict[str, Any] = {}
-        if finding.path:
-            physical["artifactLocation"] = {"uri": _uri(finding.path, workspace)}
-        if finding.line_no is not None:
+        uri_path = finding.path or anchor_path
+        physical: dict[str, Any] = {
+            "artifactLocation": {"uri": _uri(uri_path or "asrcard-report.json", workspace)}
+        }
+        if finding.line_no is not None and finding.path:
             physical["region"] = {"startLine": int(finding.line_no)}
-        if physical:
-            locations.append({"physicalLocation": physical})
+        location: dict[str, Any] = {"physicalLocation": physical}
         if finding.sample_id:
-            locations.append({"logicalLocations": [{"name": finding.sample_id}]})
-        if locations:
-            result["locations"] = locations
+            location["logicalLocations"] = [{"name": finding.sample_id}]
+        result["locations"] = [location]
         results.append(result)
 
     return {

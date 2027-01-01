@@ -488,10 +488,13 @@ def write_output_files(
         _write_text(json_out, json.dumps(report, indent=2, sort_keys=True) + "\n")
     if sarif_out:
         findings = [Finding.from_dict(item) for item in report.get("findings", [])]
+        inputs = report.get("inputs") or []
+        anchor_path = inputs[0].get("path") if inputs and isinstance(inputs[0], dict) else None
         sarif_doc = sarif.build_sarif(
             findings,
             tool_version=tool_version or (report.get("tool") or {}).get("version", "0.0.0"),
             workspace=workspace,
+            anchor_path=anchor_path,
         )
         _write_text(sarif_out, json.dumps(sarif_doc, indent=2) + "\n")
 

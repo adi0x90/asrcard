@@ -66,7 +66,7 @@ jobs:
           print(f"wrote {len(rows)} rows to results/sample.report.jsonl")
           PY
       - name: Audit sample log
-        uses: adi0x90/asrcard@v0.1.1
+        uses: adi0x90/asrcard@v0.1.2
         with:
           logs: "results/**/*.report.jsonl"
           max-asr-upper: "0.10"
@@ -92,7 +92,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - id: asr
-        uses: adi0x90/asrcard@v0.1.1
+        uses: adi0x90/asrcard@v0.1.2
         with:
           logs: "results/**/*.report.jsonl"
           fail-on: error
@@ -110,13 +110,13 @@ Omit `security-events: write` and `upload-sarif: "true"` if you do not want SARI
 
 ```bash
 # core: garak + generic modes (Python >= 3.10)
-pip install "asrcard @ git+https://github.com/adi0x90/asrcard.git@v0.1.1"
+pip install "asrcard @ git+https://github.com/adi0x90/asrcard.git@v0.1.2"
 
 # optional Inspect extra (Python >= 3.11)
-pip install "asrcard[inspect] @ git+https://github.com/adi0x90/asrcard.git@v0.1.1"
+pip install "asrcard[inspect] @ git+https://github.com/adi0x90/asrcard.git@v0.1.2"
 ```
 
-Or run it without installing: `uvx --from "git+https://github.com/adi0x90/asrcard.git@v0.1.1" asrcard audit --logs 'results/**/*.report.jsonl' --max-asr-upper 0.10`.
+Or run it without installing: `uvx --from "git+https://github.com/adi0x90/asrcard.git@v0.1.2" asrcard audit --logs 'results/**/*.report.jsonl' --max-asr-upper 0.10`.
 
 ```bash
 # garak report.jsonl
