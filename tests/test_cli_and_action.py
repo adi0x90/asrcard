@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -430,6 +431,33 @@ class PackagingAndWorkflowTests(unittest.TestCase):
         self.assertIn("asrci>=0.2.2,<0.3", pyproject)
         self.assertIn("inspect_ai>=0.3.299,<0.4; python_version >= '3.11'", pyproject)
         self.assertIn('asrcard = "asrcard.cli:main"', pyproject)
+
+    def test_readme_pins_match_package_version(self):
+        with open(os.path.join(REPO_ROOT, "pyproject.toml"), encoding="utf-8") as fh:
+            pyproject = fh.read()
+        match = re.search(r'^version = "([^"]+)"', pyproject, re.MULTILINE)
+        self.assertIsNotNone(match)
+        expected = f"v{match.group(1)}"
+        with open(os.path.join(REPO_ROOT, "README.md"), encoding="utf-8") as fh:
+            readme = fh.read()
+        uses_tags = re.findall(r"uses:\s+adi0x90/asrcard@([A-Za-z0-9._-]+)", readme)
+        self.assertTrue(uses_tags)
+        for tag in uses_tags:
+            self.assertEqual(tag, expected)
+        git_refs = re.findall(r"adi0x90/asrcard\.git@([A-Za-z0-9._-]+)", readme)
+        self.assertTrue(git_refs)
+        for ref in git_refs:
+            self.assertEqual(ref, expected)
+
+    def test_readme_docs_links_exist(self):
+        with open(os.path.join(REPO_ROOT, "README.md"), encoding="utf-8") as fh:
+            readme = fh.read()
+        links = re.findall(
+            r"https://github\.com/adi0x90/asrcard/blob/main/(docs/[A-Za-z0-9._/-]+)", readme
+        )
+        self.assertTrue(links)
+        for rel in links:
+            self.assertTrue(os.path.isfile(os.path.join(REPO_ROOT, rel)), rel)
 
 
 if __name__ == "__main__":

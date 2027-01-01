@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "asrcard"
-version = "0.1.0"
+version = "0.1.1"
 description = "Audit LLM attack success rate (ASR) eval logs for accounting consistency and emit an ASR Reporting Card and SARIF"
 readme = "README.md"
 license = "Apache-2.0"
