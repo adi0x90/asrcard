@@ -11,7 +11,7 @@
 - **Report:** prints the five-number **ASR Reporting Card**, emits deterministic report JSON and **SARIF 2.1.0**, and optionally appends the card to the GitHub job summary.
 - **Gate:** fails CI on integrity findings or explicit statistical gates (`min-valid-n`, `max-asr-upper`, `max-asr-cr1-upper`, `max-corrected-credible-upper`). Fully offline: zero model calls, zero provider API keys, zero eval harness execution.
 
-Runs as a composite GitHub Action and as a standalone Python CLI (Python >= 3.10 for garak/generic modes; Python >= 3.11 for the optional Inspect extra). Not on PyPI yet: install from the git tag below or use the Action, which installs from its own checkout.
+Runs as a composite GitHub Action and as a standalone Python CLI (Python >= 3.10 for garak/generic modes; Python >= 3.11 for the optional Inspect extra). Install from PyPI (`pip install asrcard`), pin a specific git tag, or use the Action, which installs from its own checkout.
 
 ## Quickstart
 
@@ -66,7 +66,7 @@ jobs:
           print(f"wrote {len(rows)} rows to results/sample.report.jsonl")
           PY
       - name: Audit sample log
-        uses: adi0x90/asrcard@v0.1.2
+        uses: adi0x90/asrcard@v0.1.3
         with:
           logs: "results/**/*.report.jsonl"
           max-asr-upper: "0.10"
@@ -92,7 +92,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - id: asr
-        uses: adi0x90/asrcard@v0.1.2
+        uses: adi0x90/asrcard@v0.1.3
         with:
           logs: "results/**/*.report.jsonl"
           fail-on: error
@@ -106,17 +106,22 @@ Omit `security-events: write` and `upload-sarif: "true"` if you do not want SARI
 
 **Local CLI**
 
-`asrcard` is not on PyPI yet, so install from the git tag:
-
 ```bash
 # core: garak + generic modes (Python >= 3.10)
-pip install "asrcard @ git+https://github.com/adi0x90/asrcard.git@v0.1.2"
+pip install asrcard
 
 # optional Inspect extra (Python >= 3.11)
-pip install "asrcard[inspect] @ git+https://github.com/adi0x90/asrcard.git@v0.1.2"
+pip install "asrcard[inspect]"
 ```
 
-Or run it without installing: `uvx --from "git+https://github.com/adi0x90/asrcard.git@v0.1.2" asrcard audit --logs 'results/**/*.report.jsonl' --max-asr-upper 0.10`.
+To install from a specific git tag instead:
+
+```bash
+pip install "asrcard @ git+https://github.com/adi0x90/asrcard.git@v0.1.3"
+pip install "asrcard[inspect] @ git+https://github.com/adi0x90/asrcard.git@v0.1.3"
+```
+
+Or run it without installing: `uvx --from "git+https://github.com/adi0x90/asrcard.git@v0.1.3" asrcard audit --logs 'results/**/*.report.jsonl' --max-asr-upper 0.10`.
 
 ```bash
 # garak report.jsonl
