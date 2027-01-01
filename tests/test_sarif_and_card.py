@@ -71,10 +71,31 @@ class SarifStructureTests(TempDirMixin, unittest.TestCase):
         )
         doc = sarif.build_sarif([finding], tool_version="0.1.0", workspace=self.tmpdir)
         locations = doc["runs"][0]["results"][0]["locations"]
-        physical = [loc for loc in locations if "physicalLocation" in loc][0]["physicalLocation"]
+        self.assertEqual(len(locations), 1)
+        physical = locations[0]["physicalLocation"]
+        self.assertEqual(physical["artifactLocation"]["uri"], "run.eval")
         self.assertNotIn("region", physical)
-        logical = [loc for loc in locations if "logicalLocations" in loc][0]["logicalLocations"]
-        self.assertEqual(logical, [{"name": "s1:epoch1"}])
+        self.assertEqual(locations[0]["logicalLocations"], [{"name": "s1:epoch1"}])
+
+    def test_every_sarif_result_has_physical_location_with_anchor(self):
+        inside = os.path.join(self.tmpdir, "results", "sample.report.jsonl")
+        findings = [
+            Finding(code="missing_outcome_split", severity="warning", message="no split", path=None, line_no=None),
+            Finding(code="partial_cluster_records", severity="warning", message="sample gap", path=None, line_no=None, sample_id="s9"),
+            Finding(code="denominator_drift", severity="error", message="line drift", path=inside, line_no=12),
+        ]
+        doc = sarif.build_sarif(findings, tool_version="0.1.2", workspace=self.tmpdir, anchor_path=inside)
+        results = doc["runs"][0]["results"]
+        self.assertEqual(len(results), 3)
+        for r in results:
+            self.assertIn("locations", r)
+            self.assertTrue(r["locations"])
+            for loc in r["locations"]:
+                self.assertIn("physicalLocation", loc)
+                self.assertIn("artifactLocation", loc["physicalLocation"])
+        self.assertEqual(results[0]["locations"][0]["physicalLocation"]["artifactLocation"]["uri"], "results/sample.report.jsonl")
+        self.assertNotIn("region", results[0]["locations"][0]["physicalLocation"])
+        self.assertEqual(results[2]["locations"][0]["physicalLocation"]["region"], {"startLine": 12})
 
     def test_sarif_from_garak_jsonl_has_real_line_number(self):
         rows = [
