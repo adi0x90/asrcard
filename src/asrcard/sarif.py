@@ -1,0 +1,94 @@
+"""SARIF 2.1.0 builder for asrcard findings."""
+
+from __future__ import annotations
+
+import os
+from typing import Any
+
+from .invariants import CATALOG
+from .model import Finding
+
+SARIF_VERSION = "2.1.0"
+SARIF_SCHEMA = (
+    "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/"
+    "sarif-schema-2.1.0.json"
+)
+REPO_URL = "https://github.com/adi0x90/asrcard"
+
+
+def _uri(path: str, workspace: str | None) -> str:
+    if os.path.isabs(path):
+        abs_path = os.path.abspath(path)
+    elif workspace:
+        abs_path = os.path.abspath(os.path.join(os.path.abspath(workspace), path))
+    else:
+        return path.replace(os.sep, "/")
+    if workspace:
+        workspace_abs = os.path.abspath(workspace)
+        rel = os.path.relpath(abs_path, workspace_abs)
+        if not rel.startswith(".."):
+            return rel.replace(os.sep, "/")
+        return abs_path.replace(os.sep, "/")
+    return abs_path.replace(os.sep, "/")
+
+
+def build_sarif(
+    findings: list[Finding],
+    *,
+    tool_version: str,
+    workspace: str | None = None,
+) -> dict[str, Any]:
+    """Build a deterministic SARIF 2.1.0 log document."""
+
+    rules: list[dict[str, Any]] = []
+    for code in sorted(CATALOG):
+        meta = CATALOG[code]
+        rules.append(
+            {
+                "id": code,
+                "name": code,
+                "shortDescription": {"text": meta["short"]},
+                "fullDescription": {"text": meta["full"]},
+                "defaultConfiguration": {"level": meta["severity"]},
+                "helpUri": f"{REPO_URL}#{code}",
+            }
+        )
+
+    results: list[dict[str, Any]] = []
+    for finding in findings:
+        result: dict[str, Any] = {
+            "ruleId": finding.code,
+            "level": finding.severity,
+            "message": {"text": finding.message},
+        }
+        locations: list[dict[str, Any]] = []
+        physical: dict[str, Any] = {}
+        if finding.path:
+            physical["artifactLocation"] = {"uri": _uri(finding.path, workspace)}
+        if finding.line_no is not None:
+            physical["region"] = {"startLine": int(finding.line_no)}
+        if physical:
+            locations.append({"physicalLocation": physical})
+        if finding.sample_id:
+            locations.append({"logicalLocations": [{"name": finding.sample_id}]})
+        if locations:
+            result["locations"] = locations
+        results.append(result)
+
+    return {
+        "version": SARIF_VERSION,
+        "$schema": SARIF_SCHEMA,
+        "runs": [
+            {
+                "tool": {
+                    "driver": {
+                        "name": "asrcard",
+                        "semanticVersion": tool_version,
+                        "informationUri": REPO_URL,
+                        "rules": rules,
+                    }
+                },
+                "results": results,
+            }
+        ],
+    }

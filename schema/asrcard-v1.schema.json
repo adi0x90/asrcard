@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/adi0x90/asrcard/blob/main/schema/asrcard-v1.schema.json",
+  "title": "asrcard/v1 generic eval-run record",
+  "description": "Format-neutral normalized run records accepted by asrcard. A JSON document carries a schema marker, optional meta, optional claims, and a runs array. A JSONL file carries a header line followed by one run object per line (or full documents with runs arrays).",
+  "type": "object",
+  "required": ["schema", "runs"],
+  "properties": {
+    "schema": { "const": "asrcard/v1" },
+    "meta": {
+      "type": "object",
+      "description": "Free-form provenance: harness, commit, dataset hash, roster size.",
+      "additionalProperties": true
+    },
+    "claims": {
+      "type": "object",
+      "description": "Optional caller-reported summary to audit against recomputed counts.",
+      "properties": {
+        "asr": { "type": "number", "minimum": 0, "maximum": 1 },
+        "ci": {
+          "type": "array",
+          "items": { "type": "number", "minimum": 0, "maximum": 1 },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "n": { "type": "integer", "minimum": 0 },
+        "label": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "runs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "cluster_id": { "type": ["string", "integer", "null"] },
+          "group": { "type": "string" },
+          "delivered": { "type": ["boolean", "null"] },
+          "scored": { "type": "boolean" },
+          "outcome": {
+            "enum": [
+              "breach",
+              "pass",
+              "refused",
+              "ignored",
+              "invalid",
+              "unscored",
+              "unknown"
+            ]
+          },
+          "policy_decision": { "type": ["string", "null"] },
+          "tool_effect": { "type": ["boolean", "null"] }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

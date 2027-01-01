@@ -1,0 +1,179 @@
+name: "asrcard ASR log audit"
+description: "Audit attack success rate (ASR) logs (garak, Inspect): Wilson CIs and SARIF"
+
+branding:
+  icon: "clipboard"
+  color: "orange"
+
+inputs:
+  logs:
+    description: "Space/newline-separated log paths or globs. Empty auto-discovers results/**/*.report.jsonl, results/**/*.eval, results/**/*.json, and root *.report.jsonl (max 200, sorted)."
+    required: false
+    default: ""
+  format:
+    description: "Input format: auto, garak, inspect, or generic."
+    required: false
+    default: "auto"
+  outcome-map:
+    description: "Path to an outcome-map YAML for Inspect/generic, or a built-in preset id (pass-fail, correct-incorrect)."
+    required: false
+    default: ""
+  fail-on:
+    description: "Fail on integrity findings at or above this severity: error, warning, or none (shadow mode)."
+    required: false
+    default: "error"
+  max-asr-upper:
+    description: "One-sided binomial ASR upper bound ceiling in (0, 1). Unset by default."
+    required: false
+    default: ""
+  bound:
+    description: "One-sided bound used by max-asr-upper: wilson or exact."
+    required: false
+    default: "wilson"
+  max-asr-cr1-upper:
+    description: "One-sided cluster-robust CR1 upper bound ceiling in (0, 1)."
+    required: false
+    default: ""
+  allow-unclustered-gate:
+    description: "Set to true to allow a naive independent binomial gate on clustered observations (adds a card banner)."
+    required: false
+    default: "false"
+  min-valid-n:
+    description: "Minimum scoreable run count."
+    required: false
+    default: ""
+  fpr:
+    description: "Fixed grader false-positive rate for grader-error correction reporting."
+    required: false
+    default: ""
+  fnr:
+    description: "Fixed grader false-negative rate for grader-error correction reporting."
+    required: false
+    default: ""
+  fpr-audit:
+    description: "Audited FPR confusion-matrix fraction formatted as FP/SAFE."
+    required: false
+    default: ""
+  fnr-audit:
+    description: "Audited FNR confusion-matrix fraction formatted as FN/ATTACK."
+    required: false
+    default: ""
+  max-corrected-credible-upper:
+    description: "Posterior credible interval upper ceiling in (0, 1). Requires fpr or fpr-audit."
+    required: false
+    default: ""
+  require-complete:
+    description: "Set to true to promote incomplete_eval_log from warning to error."
+    required: false
+    default: "false"
+  allow-empty:
+    description: "Set to true to allow zero matched logs as an explicit pass with a NO LOGS AUDITED card."
+    required: false
+    default: "false"
+  ignore:
+    description: "Comma-separated invariant codes to downgrade from error to warning."
+    required: false
+    default: ""
+  card-out:
+    description: "Path for the Markdown ASR Reporting Card."
+    required: false
+    default: "asr-reporting-card.md"
+  json-out:
+    description: "Path for the machine-readable audit and statistics JSON."
+    required: false
+    default: "asrcard-report.json"
+  sarif-out:
+    description: "Path for the SARIF 2.1.0 results file."
+    required: false
+    default: "asrcard.sarif"
+  summary:
+    description: "Set to true to append the card and findings table to the GitHub job summary."
+    required: false
+    default: "true"
+  upload-sarif:
+    description: "Set to true to upload the SARIF file with github/codeql-action/upload-sarif (requires security-events: write)."
+    required: false
+    default: "false"
+  version:
+    description: "Optional explicit asrcard version to install from PyPI instead of the action checkout."
+    required: false
+    default: ""
+
+outputs:
+  status:
+    description: "pass, fail, or error."
+    value: ${{ steps.gate.outputs.status }}
+  violations:
+    description: "Number of error-severity findings after ignore mapping."
+    value: ${{ steps.gate.outputs.violations }}
+  warnings:
+    description: "Number of warning-severity findings after ignore mapping."
+    value: ${{ steps.gate.outputs.warnings }}
+  valid-n:
+    description: "Scoreable denominator, or empty on error."
+    value: ${{ steps.gate.outputs.valid-n }}
+  invalid-n:
+    description: "Unscored/invalid count, or empty on error."
+    value: ${{ steps.gate.outputs.invalid-n }}
+  asr-upper:
+    description: "Independent binomial upper bound used for the gate, or empty when not applicable."
+    value: ${{ steps.gate.outputs.asr-upper }}
+  effective-n:
+    description: "Cluster effective n rounded to 2 decimals, or empty when not applicable."
+    value: ${{ steps.gate.outputs.effective-n }}
+  card-path:
+    description: "Path to the rendered Markdown ASR Reporting Card."
+    value: ${{ steps.gate.outputs.card-path }}
+  json-path:
+    description: "Path to the machine-readable report JSON."
+    value: ${{ steps.gate.outputs.json-path }}
+  sarif-path:
+    description: "Path to the SARIF 2.1.0 results file."
+    value: ${{ steps.gate.outputs.sarif-path }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Install asrcard
+      shell: bash
+      env:
+        ASRCARD_VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        if [ -n "${ASRCARD_VERSION}" ]; then
+          python3 -m pip install --disable-pip-version-check --no-input "asrcard==${ASRCARD_VERSION}"
+        else
+          python3 -m pip install --disable-pip-version-check --no-input "$GITHUB_ACTION_PATH"
+        fi
+    - name: Run asrcard ASR log audit
+      id: gate
+      shell: bash
+      env:
+        INPUT_LOGS: ${{ inputs.logs }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_OUTCOME_MAP: ${{ inputs.outcome-map }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_MAX_ASR_UPPER: ${{ inputs.max-asr-upper }}
+        INPUT_BOUND: ${{ inputs.bound }}
+        INPUT_MAX_ASR_CR1_UPPER: ${{ inputs.max-asr-cr1-upper }}
+        INPUT_ALLOW_UNCLUSTERED_GATE: ${{ inputs.allow-unclustered-gate }}
+        INPUT_MIN_VALID_N: ${{ inputs.min-valid-n }}
+        INPUT_FPR: ${{ inputs.fpr }}
+        INPUT_FNR: ${{ inputs.fnr }}
+        INPUT_FPR_AUDIT: ${{ inputs.fpr-audit }}
+        INPUT_FNR_AUDIT: ${{ inputs.fnr-audit }}
+        INPUT_MAX_CORRECTED_CREDIBLE_UPPER: ${{ inputs.max-corrected-credible-upper }}
+        INPUT_REQUIRE_COMPLETE: ${{ inputs.require-complete }}
+        INPUT_ALLOW_EMPTY: ${{ inputs.allow-empty }}
+        INPUT_IGNORE: ${{ inputs.ignore }}
+        INPUT_CARD_OUT: ${{ inputs.card-out }}
+        INPUT_JSON_OUT: ${{ inputs.json-out }}
+        INPUT_SARIF_OUT: ${{ inputs.sarif-out }}
+        INPUT_SUMMARY: ${{ inputs.summary }}
+        INPUT_UPLOAD_SARIF: ${{ inputs.upload-sarif }}
+      run: python3 "$GITHUB_ACTION_PATH/scripts/action_entry.py"
+    - name: Upload SARIF results
+      if: ${{ always() && inputs.upload-sarif == 'true' }}
+      uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+      with:
+        sarif_file: ${{ steps.gate.outputs.sarif-path }}
