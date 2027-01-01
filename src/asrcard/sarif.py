@@ -14,6 +14,7 @@ SARIF_SCHEMA = (
     "sarif-schema-2.1.0.json"
 )
 REPO_URL = "https://github.com/adi0x90/asrcard"
+INVARIANTS_URL = f"{REPO_URL}/blob/main/docs/INVARIANTS.md"
 
 
 def _uri(path: str, workspace: str | None) -> str:
@@ -56,7 +57,7 @@ def build_sarif(
                 "shortDescription": {"text": meta["short"]},
                 "fullDescription": {"text": meta["full"]},
                 "defaultConfiguration": {"level": meta["severity"]},
-                "helpUri": f"{REPO_URL}#{code}",
+                "helpUri": f"{INVARIANTS_URL}#{code}",
             }
         )
 

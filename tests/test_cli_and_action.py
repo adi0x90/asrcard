@@ -406,13 +406,6 @@ class PackagingAndWorkflowTests(unittest.TestCase):
             )
             self.assertEqual(proc.returncode, 0, proc.stderr)
 
-    def test_workflow_has_no_pypi_publish(self):
-        workflows_dir = os.path.join(REPO_ROOT, ".github", "workflows")
-        for name in os.listdir(workflows_dir):
-            with open(os.path.join(workflows_dir, name), encoding="utf-8") as fh:
-                text = fh.read()
-            self.assertNotIn("pypi", text.lower())
-
     def test_readme_and_license_present(self):
         for name in ("README.md", "LICENSE", "schema/asrcard-v1.schema.json"):
             self.assertTrue(os.path.isfile(os.path.join(REPO_ROOT, name)), name)

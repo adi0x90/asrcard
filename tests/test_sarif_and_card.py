@@ -12,6 +12,11 @@ from helpers import TempDirMixin, garak_attempt, garak_eval, garak_run, run_cli,
 
 
 class SarifStructureTests(TempDirMixin, unittest.TestCase):
+    def _read_invariants_doc(self):
+        repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(repo_root, "docs", "INVARIANTS.md"), encoding="utf-8") as fh:
+            return fh.read()
+
     def test_sarif_top_level_and_rules(self):
         findings = [
             Finding(code="denominator_drift", severity="error", message="bad sum"),
@@ -26,11 +31,16 @@ class SarifStructureTests(TempDirMixin, unittest.TestCase):
         self.assertTrue(driver["informationUri"].startswith("https://github.com/"))
         rules = {rule["id"]: rule for rule in driver["rules"]}
         self.assertEqual(set(rules), set(invariants.CATALOG))
+        invariants_doc = self._read_invariants_doc()
         for code, rule in rules.items():
             self.assertEqual(rule["defaultConfiguration"]["level"], invariants.CATALOG[code]["severity"])
             self.assertIn("shortDescription", rule)
             self.assertIn("fullDescription", rule)
-            self.assertTrue(rule["helpUri"].endswith("#" + code))
+            self.assertEqual(
+                rule["helpUri"],
+                f"https://github.com/adi0x90/asrcard/blob/main/docs/INVARIANTS.md#{code}",
+            )
+            self.assertIn(f"### {code}", invariants_doc)
         results = doc["runs"][0]["results"]
         self.assertEqual([r["ruleId"] for r in results], ["denominator_drift", "incomplete_eval_log"])
         self.assertEqual([r["level"] for r in results], ["error", "warning"])

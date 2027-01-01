@@ -135,7 +135,7 @@ Pooled ASR is `sum(fails) / sum(total_evaluated)`. `hit@k` is a per-prompt mean 
 Parsed **exclusively** through Inspect's official Log File API (`inspect_ai.log.read_eval_log`, verified signature in `inspect_ai 0.3.299`: `(log_file, header_only=False, resolve_attachments=False, format='auto', exclude_fields=None)`). No zip/header.json hand parsing is performed; `.eval`, `.json`, and chunked layouts are handled by Inspect itself.
 
 ```bash
-pip install "asrcard[inspect] @ git+https://github.com/adi0x90/asrcard.git@v0.1.1"
+pip install "asrcard[inspect]"
 ```
 
 The `inspect` extra (`inspect_ai>=0.3.299,<0.4`) requires Python >= 3.11 because Inspect itself declares `Requires-Python >= 3.11` (tested with `inspect_ai` **0.3.299**). Core garak/generic modes support Python >= 3.10.
