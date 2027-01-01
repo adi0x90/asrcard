@@ -46,6 +46,7 @@ Complete reference for `asrcard`: Action inputs and outputs, exit codes, gate an
 | `summary` | `"true"` | Append card to the job summary |
 | `upload-sarif` | `"false"` | Upload via `github/codeql-action/upload-sarif` |
 | `version` | `""` | Optional PyPI version of `asrcard` to install instead of the action checkout |
+| `install-inspect` | `"false"` | Install the `inspect` extra (`inspect_ai`) for Inspect `.eval` / `.json` logs (Python >= 3.11 on runner) |
 
 ## Action outputs
 
@@ -68,7 +69,7 @@ Action notes:
 
 - The SARIF upload step is `if: ${{ always() && inputs.upload-sarif == 'true' }}`, pinned to `github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c` (v4), so results are still uploaded when the gate fails. Grant `security-events: write` for the upload; no `pull-requests: write` or token is needed by `asrcard` (v0.1 publishes no PR comments).
 - `summary: "true"` (default) appends the card and findings table to `$GITHUB_STEP_SUMMARY`.
-- The action installs from its own checkout (`$GITHUB_ACTION_PATH`), so Marketplace use does not require a PyPI release. Set the optional `version` input to install a specific PyPI release instead.
+- The action installs from its own checkout (`$GITHUB_ACTION_PATH`), so Marketplace use does not require a PyPI release. Set the optional `version` input to install a specific PyPI release instead (the `version` input installs from PyPI, so it requires `asrcard` on PyPI). Pass `install-inspect: "true"` to install the `inspect` extra together with `asrcard` (`asrcard[inspect]` from PyPI or `<checkout>[inspect]` from the action path).
 
 ## Exit codes
 
